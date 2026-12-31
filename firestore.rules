@@ -24,8 +24,9 @@ service cloud.firestore {
       allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
 
       allow update: if isSignedIn()
-        && ((request.auth.uid in resource.data.memberIds && request.resource.data.ownerId == resource.data.ownerId)
+        && ((request.auth.uid in resource.data.memberIds && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'color']))
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members'])
+          && request.resource.data.memberIds.hasAll(resource.data.memberIds)
           && request.resource.data.memberIds.toSet().difference(resource.data.memberIds.toSet()) == [request.auth.uid].toSet()
           && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]))
       );
@@ -40,7 +41,7 @@ service cloud.firestore {
     }
 
     match /invites/{code} {
-      allow read: if isSignedIn();
+      allow get: if isSignedIn();
 
       allow create: if isSignedIn()
         && getAfter(/databases/$(database)/documents/lists/$(request.resource.data.listId)).data.ownerId == request.auth.uid;
